@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dessine un chiffre</title>
+<style>
+  body { font: 17px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 640px; padding: 0 1rem; }
+  canvas { width: 280px; height: 280px; background: #111; touch-action: none; cursor: crosshair; display: block; }
+  button { font: inherit; margin: .8rem 0; padding: .4rem 1rem; }
+  ol { list-style: none; padding: 0; }
+  li { display: grid; grid-template-columns: 1.5rem 1fr 3.5rem; gap: .5rem; align-items: center; }
+  meter { width: 100%; }
+</style>
+</head>
+<body>
+<h1>Dessine un chiffre</h1>
+<p>Le réseau entraîné par <code>entrainer.py</code> tourne ici, dans ton navigateur. Une version avec le schéma du réseau est sur <a href="https://sonialarab0412.github.io">mon portfolio</a>.</p>
+<canvas id="dessin" width="280" height="280" aria-label="Zone de dessin"></canvas>
+<button id="effacer">Effacer</button>
+<ol id="resultats"></ol>
+<script src="modele.js"></script>
+<script src="reseau.js"></script>
+<script>
+const toile = document.getElementById("dessin"), ctx = toile.getContext("2d", { willReadFrequently: true });
+const liste = document.getElementById("resultats");
+let avant = null;
+
+function position(e) {
+  const r = toile.getBoundingClientRect();
+  return [(e.clientX - r.left) * toile.width / r.width, (e.clientY - r.top) * toile.height / r.height];
+}
+function tracer(e) {
+  const p = position(e);
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 22; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(...(avant || p)); ctx.lineTo(...p); ctx.stroke();
+  avant = p;
+}
+function afficher(probas) {
+  liste.innerHTML = probas.map((p, i) =>
+    `<li><b>${i}</b><meter value="${p}"></meter><span>${Math.round(p * 100)} %</span></li>`).join("");
+}
+toile.onpointerdown = e => { toile.setPointerCapture(e.pointerId); avant = null; tracer(e); };
+toile.onpointermove = e => { if (e.buttons) tracer(e); };
+toile.onpointerup = () => afficher(predire(preparer(ctx)).at(-1));
+document.getElementById("effacer").onclick = () => { ctx.clearRect(0, 0, 280, 280); afficher(Array(10).fill(0)); };
+afficher(Array(10).fill(0));
+</script>
+</body>
+</html>
